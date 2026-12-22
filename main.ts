@@ -1,8 +1,7 @@
-// Turbo Tumble GP entry hand-in (Node 22, standard library only).
-// The game is the static site under game/ (canvas kart racer, no build step,
-// no network). This program copies game/ and screenshots/ beside it into
-// /output (or MAKEFUN_OUTPUT_DIR outside the grader) and writes the
-// dossier.json the judge reads, using the kit's vendored library unchanged.
+// Coconut Comet Grand Prix — make.fun hand-in program (Node 22).
+// Copies the static game under game/ plus screenshots/ into /output
+// (or MAKEFUN_OUTPUT_DIR when run locally) and writes dossier.json
+// with the kit's vendored buildDossier, unchanged.
 //
 // Local check:  mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 // Play locally: node serve.ts   then open http://localhost:8080
@@ -33,7 +32,7 @@ const caps: DossierCaps = {
 
 try {
   writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
-  console.log('Turbo Tumble GP: game/, screenshots/ and dossier.json written to', out);
+  console.log('Coconut Comet Grand Prix: game/, screenshots/ and dossier.json written to', out);
 } catch (err) {
   if (err instanceof DossierError) {
     console.error('main.ts: dossier refused:', err.message);

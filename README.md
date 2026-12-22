@@ -1,56 +1,58 @@
-# Turbo Tumble GP 🏁
+# 🥥 Coconut Comet Grand Prix
 
-An original 8-kart arcade racer around the **Palm Cove Circuit**: red-and-white
-kerbs, a grandstand full of bouncing fans, a lake in the infield, hot-air
-balloons, item boxes, boost pads and a cheeky dirt shortcut through the
-northern hairpin. Three laps, seven rival drivers with rubber-band AI, and a
-finish line you can absolutely cross first.
+An original 8-kart arcade racer around the **Palm Cove Circuit** — a
+tropical island loop with red-and-white kerbs, a grandstand full of
+fans, an infield lake with beach umbrellas, hot-air balloons, fictional
+billboards (Mango Motors, Turtle Taxi, Coconut FM…), glowing `?` item
+boxes, blue boost pads and a loose dirt shortcut that cuts the
+northern dip. Three laps, seven rubber-band rivals, and a chequered
+finish arch you can absolutely cross first.
 
-Static files only — no build step, no network requests, all art and sound are
-generated in code (canvas vector shapes + WebAudio synth).
+Static files only — no build step, no network requests. All art is
+canvas vector shapes painted in code; all sound is a WebAudio synth.
 
 ## How to play
 
-You start 5th on the grid. Grab glowing **? item boxes**, hit the blue
-**boost pads**, drift through corners to charge a mini-boost, and cut the
-**dirt shortcut** when you're brave (it's shorter but loose). Grass slows you
-right down. First kart across the line after lap 3 wins; the results screen
-shows the full finishing order.
+You start 5th on the grid. Grab `?` item boxes, hit the blue boost
+pads, drift through corners to charge a mini-boost, and take the dirt
+shortcut when you're brave (shorter, but loose). Grass slows you right
+down. First kart over the line after lap 3 wins; the results screen
+shows the full finishing order of all 8 drivers.
 
-Items: 🚀 Rocket Boost · 🍌 Banana Peel (drop it behind you) ·
-🫧 Bubble Shield (blocks one hit) · ⚡ Storm Zap (spins every rival ahead).
-Drivers further back roll stronger items, so nobody is ever out of the race.
-
-## Controls
+Items: 🚀 Rocket Boost · 🍌 Banana Peel (hit one and you spin out) ·
+🛡️ Coco Shield (blocks one spin) · ⚡ Storm Zap (the rival ahead of
+you spins out under a lightning bolt).
 
 | Input | Action |
 |---|---|
-| `W A S D` / arrow keys | accelerate, steer, brake/reverse |
-| `Shift` or hold right mouse (while steering) | drift — release for a mini-boost |
-| `Space` or left click | use item |
-| Hold left mouse + move mouse | accelerate + steer toward the cursor side |
-| `Enter` / click | start the race |
-| `R` | restart |
-| `P` | pause |
-| `M` | mute |
+| `W A S D` / arrow keys | drive & steer |
+| `Shift` or right-click (hold, while turning) | drift — release for a mini-boost |
+| `Space` / click | use item |
+| Mouse hold + move | gas + steer |
+| `R` / `P` / `M` | restart / pause / mute |
+
+Sequential checkpoints guard every lap, so cutting across the island
+never counts — only the marked dirt shortcut is a legal line.
 
 ## Run it
 
 ```sh
-node serve.ts          # serves game/ on http://localhost:8080
+node serve.ts          # then open http://localhost:8080
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts   # build the dossier
 ```
-
-Or open `game/index.html` through any static file server in desktop Chrome.
 
 ## Layout
 
-- `game/index.html` — page shell
-- `game/src/track.js` — Palm Cove Circuit centerline, shortcut, decoration scatter
-- `game/src/karts.js` — race simulation: physics, AI, items, drift, laps, results
-- `game/src/render.js` — canvas rendering: track, karts, HUD, minimap, screens
-- `game/src/audio.js` — WebAudio synth (engine, pickups, boosts, fanfare)
-- `game/src/main.js` — input, camera, game loop, screenshot staging
-- `main.ts` — hands the entry in (copies `game/` + `screenshots/`, writes `dossier.json`)
-- `screenshots/` — four real renders of the game (cover first)
+- `game/index.html` — page shell (1280×720 canvas)
+- `game/js/world.js` — spline circuit, surface tests, painted island
+- `game/js/racers.js` — kart physics, rival AI, items, kart painting
+- `game/js/hud.js` — dash, standings, minimap, title/results screens
+- `game/js/sound.js` — WebAudio synth effects + engine hum
+- `game/js/engine.js` — race director: input, camera, pickups, staging
+- `main.ts` — make.fun hand-in (copies `game/` + `screenshots/`, writes dossier)
+- `vendor/makefun-game.ts` — kit library, unchanged
+- `screenshots/` — 4 real renders of the game (cover, grid, items, finish)
 
-MIT licensed — see `LICENSE`.
+Screenshot staging: open `game/index.html?shot=cover|grid|items|finish`
+to arrange the real game state for each shot. `?auto=1` lets the
+autopilot drive the player kart (used for acceptance testing).
