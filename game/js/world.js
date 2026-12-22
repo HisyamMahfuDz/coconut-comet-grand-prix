@@ -6,10 +6,13 @@
    the per-frame cost is one blit plus the karts. */
 (function () {
   const W = 2800, H = 1850, ROAD = 202;           // world size, road width
+  // The spline origin (s = 0, the start/finish line) sits in the middle
+  // of the long southern straight, so the whole 2x4 starting grid lies
+  // on flat straight asphalt behind it, every kart facing east.
   const CTRL = [
-    [520, 1420], [1250, 1500], [1980, 1430], [2430, 1080], [2400, 620],
+    [1250, 1500], [1980, 1430], [2430, 1080], [2400, 620],
     [2050, 300], [1700, 540], [1300, 330], [900, 440], [640, 820],
-    [420, 1080], [330, 1300],
+    [420, 1080], [330, 1300], [520, 1420],
   ];
 
   // Deterministic RNG so decor and staging look identical every load.
@@ -81,10 +84,11 @@
     return { idx: best, dist: Math.sqrt(bd), s: pts[best].s, ang: pts[best].ang };
   }
 
-  // Dirt shortcut: a straight cut across the northern dip. It rejoins
+  // Dirt shortcut: a straight cut across the north-east dip. It rejoins
   // past the dip, so it saves distance but the loose surface is slower.
-  const cutA = at(LEN * 0.415), cutB = at(LEN * 0.545);
+  const cutA = at(LEN * 0.284), cutB = at(LEN * 0.414);
   const CUT = { ax: cutA.x, ay: cutA.y, bx: cutB.x, by: cutB.y };
+  const SIGN = lanePoint(LEN * 0.284, 208);   // shortcut sign, east verge
   function distToCut(x, y) {
     const dx = CUT.bx - CUT.ax, dy = CUT.by - CUT.ay;
     const t = clamp(((x - CUT.ax) * dx + (y - CUT.ay) * dy) / (dx * dx + dy * dy), 0, 1);
@@ -94,7 +98,7 @@
   const CHECKS = [0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875].map(f => at(LEN * f));
   const PADS = [0.10, 0.34, 0.60, 0.85].map((f, i) =>
     Object.assign(lanePoint(LEN * f, [-45, 40, -40, 45][i]), { s: LEN * f }));
-  const BOXROWS = [0.05, 0.28, 0.52, 0.66, 0.82];
+  const BOXROWS = [0.05, 0.17, 0.27, 0.55, 0.78];
 
   function surfaceAt(x, y, hint) {
     const near = nearest(x, y, hint);
@@ -139,10 +143,12 @@
   }
   function billboard(c, x, y, text, bg, fg, tilt) {
     c.save(); c.translate(x, y); c.rotate(tilt);
-    c.fillStyle = '#5b4632'; c.fillRect(-70, 26, 12, 54); c.fillRect(58, 26, 12, 54);
+    c.fillStyle = 'rgba(0,0,0,.18)';
+    c.beginPath(); c.ellipse(0, 84, 112, 14, 0, 0, 7); c.fill();
+    c.fillStyle = '#5b4632'; c.fillRect(-62, 24, 11, 56); c.fillRect(51, 24, 11, 56);
     c.fillStyle = bg; c.strokeStyle = '#ffffff'; c.lineWidth = 5;
-    c.beginPath(); c.roundRect(-128, -42, 256, 76, 12); c.fill(); c.stroke();
-    c.fillStyle = fg; c.font = '900 34px "Trebuchet MS",sans-serif';
+    c.beginPath(); c.roundRect(-112, -38, 224, 68, 12); c.fill(); c.stroke();
+    c.fillStyle = fg; c.font = '900 29px "Trebuchet MS",sans-serif';
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(text, 0, -3);
     c.restore();
@@ -267,6 +273,41 @@
       g.fillRect(-8.5, -9.5, 17, 19); g.restore();
     }
 
+    // Painted starting-grid slots on the southern straight: a staggered
+    // 2x4 of white boxes with slot numbers, exactly where racers.js
+    // parks the karts (s = -115 - row*98 - col*26, lane -50/+50), plus
+    // a gold pole-position marker on slot 1.
+    for (let slot = 0; slot < 8; slot++) {
+      const row = (slot / 2) | 0, col = slot % 2;
+      const gp = lanePoint(-115 - row * 98 - col * 26, col === 0 ? -50 : 50);
+      g.save(); g.translate(gp.x, gp.y); g.rotate(gp.ang);
+      g.fillStyle = 'rgba(255,255,255,.10)';
+      g.fillRect(-48, -36, 96, 72);
+      g.strokeStyle = slot === 0 ? '#ffd60a' : 'rgba(255,255,255,.95)';
+      g.lineWidth = slot === 0 ? 7 : 5;
+      g.strokeRect(-48, -36, 96, 72);
+      // corner ticks so each slot reads even under a kart
+      g.fillStyle = '#ffffff';
+      for (const [cx, cy] of [[-48, -36], [48, -36], [-48, 36], [48, 36]]) {
+        g.beginPath(); g.arc(cx, cy, 5, 0, 7); g.fill();
+      }
+      g.fillStyle = 'rgba(255,255,255,.92)';
+      g.font = '900 26px "Trebuchet MS",sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(String(slot + 1), -62, 0);
+      g.restore();
+    }
+    // start-line approach arrows painted ahead of the grid
+    for (const lane of [-50, 50]) {
+      const ap = lanePoint(-52, lane);
+      g.save(); g.translate(ap.x, ap.y); g.rotate(ap.ang);
+      g.fillStyle = 'rgba(255,214,10,.9)';
+      g.beginPath();
+      g.moveTo(26, 0); g.lineTo(-14, -20); g.lineTo(-4, 0); g.lineTo(-14, 20);
+      g.closePath(); g.fill();
+      g.restore();
+    }
+
     // boost pads painted into the asphalt (glow animated per frame)
     for (const pad of PADS) {
       g.save(); g.translate(pad.x, pad.y); g.rotate(pad.ang);
@@ -274,32 +315,61 @@
       g.restore();
     }
 
-    // shortcut sign at the cut entrance
-    const sign = lanePoint(LEN * 0.415, -150);
-    g.save(); g.translate(sign.x, sign.y); g.rotate(-0.12);
-    g.fillStyle = '#5b4632'; g.fillRect(-5, 8, 10, 52);
+    // Shortcut sign at the cut entrance, on the outside (east) verge so
+    // it never overlaps the road edge or the dirt mouth. A painted dirt
+    // arrow on the verge points drivers onto the cut.
+    const sign = SIGN;
+    g.save(); g.translate(sign.x, sign.y); g.rotate(0.05);
+    g.fillStyle = 'rgba(0,0,0,.2)';
+    g.beginPath(); g.ellipse(0, 66, 84, 12, 0, 0, 7); g.fill();
+    g.fillStyle = '#5b4632'; g.fillRect(-6, 10, 12, 58); g.fillRect(-52, 10, 9, 44);
     g.fillStyle = '#ff9f1c'; g.strokeStyle = '#fff'; g.lineWidth = 4;
-    g.beginPath(); g.roundRect(-92, -34, 184, 48, 10); g.fill(); g.stroke();
-    g.fillStyle = '#3a2403'; g.font = '900 25px "Trebuchet MS",sans-serif';
+    g.beginPath(); g.roundRect(-86, -36, 172, 50, 10); g.fill(); g.stroke();
+    g.fillStyle = '#3a2403'; g.font = '900 23px "Trebuchet MS",sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('DIRT SHORTCUT →', 0, -9);
+    g.fillText('← DIRT SHORTCUT', 0, -10);
     g.restore();
+    // chevron boards along the dirt mouth so the cut reads at speed
+    for (let i = 1; i <= 3; i++) {
+      const t = i / 4;
+      const cx = CUT.ax + (CUT.bx - CUT.ax) * t - 72;
+      const cy = CUT.ay + (CUT.by - CUT.ay) * t + 66;
+      g.save(); g.translate(cx, cy); g.rotate(-2.31);
+      g.fillStyle = '#ff9f1c'; g.strokeStyle = '#ffffff'; g.lineWidth = 3;
+      g.beginPath(); g.roundRect(-30, -17, 60, 34, 7); g.fill(); g.stroke();
+      g.strokeStyle = '#3a2403'; g.lineWidth = 6; g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(-12, -9); g.lineTo(4, 0); g.lineTo(-12, 9);
+      g.moveTo(4, -9); g.lineTo(20, 0); g.lineTo(4, 9);
+      g.stroke();
+      g.restore();
+    }
 
-    // set dressing that must sit in known spots
-    grandstand(g, 900, 1692, rand);
-    tent(g, 250, 760, '#ef476f'); tent(g, 2560, 900, '#118ab2');
-    tent(g, 1520, 1680, '#06d6a0'); tent(g, 560, 250, '#9b5de5');
-    billboard(g, 2100, 1650, 'MANGO MOTORS', '#ff9f1c', '#40260a', -0.04);
-    billboard(g, 2620, 420, 'TURTLE TAXI', '#06d6a0', '#053b2a', 0.06);
-    billboard(g, 300, 1560, 'COCONUT FM', '#ef476f', '#ffffff', 0.03);
-    billboard(g, 1150, 150, 'PINEAPPLE POST', '#ffd166', '#4a3200', -0.03);
-    billboard(g, 2350, 1500, 'LAVA LEMONADE', '#118ab2', '#ffffff', 0.05);
+    // Set dressing in known spots, every piece clear of the kerbs so
+    // nothing covers the road edge, the grid or the shortcut sign.
+    grandstand(g, 940, 1724, rand);
+    tent(g, 250, 760, '#ef476f'); tent(g, 2080, 1000, '#118ab2');
+    tent(g, 1660, 1712, '#06d6a0'); tent(g, 560, 250, '#9b5de5');
+    billboard(g, 2020, 1704, 'MANGO MOTORS', '#ff9f1c', '#40260a', -0.04);
+    billboard(g, 2600, 246, 'TURTLE TAXI', '#06d6a0', '#053b2a', 0.06);
+    billboard(g, 400, 1670, 'COCONUT FM', '#ef476f', '#ffffff', 0.03);
+    billboard(g, 1010, 168, 'PINEAPPLE POST', '#ffd166', '#4a3200', -0.03);
+    billboard(g, 2380, 1688, 'LAVA LEMONADE', '#118ab2', '#ffffff', 0.05);
 
-    // scattered palms, trees, flowers, rocks — kept off the road
+    // Scattered palms and trees. Canopies are wide, so trunks stay at
+    // least 212px from the centreline: no frond or leaf blob ever
+    // covers a kerb, the grid, the shortcut sign or a billboard.
+    const keepClear = [
+      [sign.x, sign.y, 190], [940, 1724, 330], [2020, 1704, 180],
+      [2600, 246, 180], [400, 1670, 180], [1010, 168, 180],
+      [2380, 1688, 180], [2080, 1000, 150], [1660, 1712, 140],
+      [1250, 1500, 260],
+    ];
     let placed = 0, guard = 0;
-    while (placed < 120 && guard++ < 3000) {
+    while (placed < 120 && guard++ < 6000) {
       const x = 150 + rand() * (W - 300), y = 150 + rand() * (H - 300);
-      if (nearest(x, y).dist < 165 || distToCut(x, y) < 110) continue;
+      if (nearest(x, y).dist < 212 || distToCut(x, y) < 178) continue;
+      if (keepClear.some(([kx, ky, kr]) => Math.hypot(x - kx, y - ky) < kr)) continue;
       if (Math.hypot((x - 1480) / 500, (y - 940) / 300) < 1.05) continue;
       if (rand() > 0.45) palm(g, x, y, 44 + rand() * 30, rand);
       else roundTree(g, x, y, 30 + rand() * 26, rand);
@@ -308,13 +378,13 @@
     const petal = ['#ff5d8f', '#ffd166', '#ffffff', '#c77dff', '#ff9770'];
     for (let i = 0; i < 700; i++) {
       const x = 130 + rand() * (W - 260), y = 130 + rand() * (H - 260);
-      if (nearest(x, y).dist < 122) continue;
+      if (nearest(x, y).dist < 128 || distToCut(x, y) < 82) continue;
       g.fillStyle = petal[(rand() * petal.length) | 0];
       g.beginPath(); g.arc(x, y, 3.4, 0, 7); g.fill();
     }
     for (let i = 0; i < 46; i++) {
       const x = 140 + rand() * (W - 280), y = 140 + rand() * (H - 280);
-      if (nearest(x, y).dist < 140) continue;
+      if (nearest(x, y).dist < 150 || distToCut(x, y) < 96) continue;
       g.fillStyle = '#9aa5ad';
       g.beginPath(); g.ellipse(x, y, 12 + rand() * 16, 8 + rand() * 9, rand() * 3, 0, 7); g.fill();
       g.fillStyle = 'rgba(255,255,255,.35)';
@@ -325,7 +395,7 @@
   }
 
   window.WORLD = {
-    W, H, ROAD, LEN, pts, CHECKS, PADS, BOXROWS, CUT,
+    W, H, ROAD, LEN, pts, CHECKS, PADS, BOXROWS, CUT, SIGN,
     rng, clamp, lerp, angDiff, at, lanePoint, nearest, surfaceAt, paintIsland,
   };
 })();

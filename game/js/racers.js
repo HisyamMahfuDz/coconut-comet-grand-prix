@@ -23,7 +23,8 @@
 
   function makeKart(driverIdx, slot) {
     const row = (slot / 2) | 0, col = slot % 2;
-    const s = -115 - row * 98, lane = col === 0 ? -50 : 50;
+    // staggered slots on the southern straight (painted in world.js)
+    const s = -115 - row * 98 - col * 26, lane = col === 0 ? -50 : 50;
     const p = lanePoint(s, lane);
     const d = DRIVERS[driverIdx];
     return {
@@ -315,20 +316,41 @@
     g.beginPath(); g.arc(-8, 0, 4.5, 0, 7); g.fill();
     g.restore();
 
-    if (k.shieldT > 0) {
+    if (k.shieldT > 0) {                             // coco-shield bubble
       g.save(); g.translate(k.x, k.y);
-      g.strokeStyle = 'rgba(94,234,212,' + (0.65 + Math.sin(time * 7) * 0.25) + ')';
-      g.fillStyle = 'rgba(94,234,212,.16)'; g.lineWidth = 4;
-      g.beginPath(); g.arc(0, 0, 47, 0, 7); g.fill(); g.stroke();
+      const pulse = 0.65 + Math.sin(time * 7) * 0.25;
+      const bubble = g.createRadialGradient(-14, -16, 6, 0, 0, 52);
+      bubble.addColorStop(0, 'rgba(190,255,240,.34)');
+      bubble.addColorStop(0.75, 'rgba(94,234,212,.14)');
+      bubble.addColorStop(1, 'rgba(94,234,212,.30)');
+      g.fillStyle = bubble;
+      g.beginPath(); g.arc(0, 0, 51, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(94,234,212,' + pulse + ')'; g.lineWidth = 4.5;
+      g.beginPath(); g.arc(0, 0, 51, 0, 7); g.stroke();
+      // rotating dashed energy ring + glass highlight
+      g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3;
+      g.setLineDash([16, 13]); g.lineDashOffset = -time * 46;
+      g.beginPath(); g.arc(0, 0, 44, 0, 7); g.stroke();
+      g.setLineDash([]);
+      g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 5; g.lineCap = 'round';
+      g.beginPath(); g.arc(0, 0, 40, Math.PI * 1.08, Math.PI * 1.42); g.stroke();
       g.restore();
     }
     if (k.spinT > 0) {                               // dizzy stars
-      g.save(); g.translate(k.x, k.y - 34);
-      g.fillStyle = '#ffd60a'; g.font = '900 21px "Trebuchet MS",sans-serif';
-      g.textAlign = 'center';
-      for (let i = 0; i < 3; i++) {
-        const a = time * 9 + i * 2.1;
-        g.fillText('★', Math.cos(a) * 24, Math.sin(a) * 7);
+      g.save(); g.translate(k.x, k.y - 40);
+      for (let i = 0; i < 4; i++) {
+        const a = time * 9 + i * 1.57;
+        const sx = Math.cos(a) * 27, sy = Math.sin(a) * 9;
+        g.save(); g.translate(sx, sy); g.rotate(a);
+        g.fillStyle = '#ffd60a'; g.strokeStyle = '#b8860b'; g.lineWidth = 1.6;
+        g.beginPath();
+        for (let p = 0; p < 10; p++) {
+          const r = p % 2 ? 5 : 11, pa = p * Math.PI / 5 - Math.PI / 2;
+          if (p) g.lineTo(Math.cos(pa) * r, Math.sin(pa) * r);
+          else g.moveTo(Math.cos(pa) * r, Math.sin(pa) * r);
+        }
+        g.closePath(); g.fill(); g.stroke();
+        g.restore();
       }
       g.restore();
     }

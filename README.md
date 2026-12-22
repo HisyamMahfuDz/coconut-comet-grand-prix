@@ -1,11 +1,11 @@
-# 🥥 Coconut Comet Grand Prix
+# Coconut Comet Grand Prix
 
 An original 8-kart arcade racer around the **Palm Cove Circuit** — a
 tropical island loop with red-and-white kerbs, a grandstand full of
 fans, an infield lake with beach umbrellas, hot-air balloons, fictional
-billboards (Mango Motors, Turtle Taxi, Coconut FM…), glowing `?` item
-boxes, blue boost pads and a loose dirt shortcut that cuts the
-northern dip. Three laps, seven rubber-band rivals, and a chequered
+billboards (Mango Motors, Turtle Taxi, Coconut FM…), glowing
+cracked-coconut item crates, blue boost pads and a loose dirt
+shortcut that cuts the north-east dip. Three laps, seven rubber-band rivals, and a chequered
 finish arch you can absolutely cross first.
 
 Static files only — no build step, no network requests. All art is
@@ -13,15 +13,17 @@ canvas vector shapes painted in code; all sound is a WebAudio synth.
 
 ## How to play
 
-You start 5th on the grid. Grab `?` item boxes, hit the blue boost
+You start 5th on the painted 2x4 grid on the southern straight,
+under the FINISH gantry. Grab coco crates, hit the blue boost
 pads, drift through corners to charge a mini-boost, and take the dirt
 shortcut when you're brave (shorter, but loose). Grass slows you right
 down. First kart over the line after lap 3 wins; the results screen
 shows the full finishing order of all 8 drivers.
 
-Items: 🚀 Rocket Boost · 🍌 Banana Peel (hit one and you spin out) ·
-🛡️ Coco Shield (blocks one spin) · ⚡ Storm Zap (the rival ahead of
-you spins out under a lightning bolt).
+Items (all icons hand-drawn in canvas): Rocket Boost, Banana Peel
+(hit one and you spin out), Coco Shield (a bubble that blocks one
+spin) and Storm Zap (the rival ahead of you spins out under a
+branching lightning bolt).
 
 | Input | Action |
 |---|---|

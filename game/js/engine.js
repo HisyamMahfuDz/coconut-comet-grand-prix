@@ -17,7 +17,7 @@
     karts: [], player: null, order: [], boxes: [], bananas: [],
     particles: [], lightning: [], events: [], banner: null,
     auto: params.get('auto') === '1', staged: false, muted: false,
-    finishDelay: -1, confettiT: 0,
+    finishDelay: -1, confettiT: 0, coverLogo: false, camShot: null,
   };
   const cam = { x: 900, y: 1250, zoom: 0.66 };
   const keys = {};
@@ -35,6 +35,7 @@
     }
     race.bananas = []; race.particles = []; race.lightning = [];
     race.events = []; race.banner = null;
+    race.coverLogo = false; race.camShot = null;
     race.time = 0; race.finishDelay = -1; race.confettiT = 0;
   }
   resetRace();
@@ -131,21 +132,21 @@
     for (const ev of race.events) {
       const p = race.player;
       if (ev.type === 'driftboost' && ev.kart === p) {
-        banner('💨 DRIFT BOOST!', '', 'rgba(17,138,178,.95)', 1.4);
+        banner('DRIFT BOOST!', '', 'rgba(17,138,178,.95)', 1.4);
         window.SFX.boost();
       } else if (ev.type === 'lap' && ev.kart === p) {
-        if (ev.lap === 3) { banner('🏁 FINAL LAP!', 'bring it home!', 'rgba(230,57,70,.95)'); window.SFX.lap(true); }
+        if (ev.lap === 3) { banner('FINAL LAP!', 'bring it home!', 'rgba(230,57,70,.95)'); window.SFX.lap(true); }
         else { banner('LAP ' + ev.lap + ' / 3', '', 'rgba(17,138,178,.95)', 1.5); window.SFX.lap(false); }
       } else if (ev.type === 'spin') {
-        if (ev.kart === p) { banner('🍌 SPUN OUT!', '', 'rgba(230,57,70,.95)', 1.5); window.SFX.spin(); }
+        if (ev.kart === p) { banner('SPUN OUT!', '', 'rgba(230,57,70,.95)', 1.5); window.SFX.spin(); }
         else if (ev.cause === 'storm') window.SFX.zap();
       } else if (ev.type === 'blocked' && ev.kart === p) {
-        banner('🛡️ SHIELD BLOCKED IT!', '', 'rgba(6,150,110,.95)', 1.5);
+        banner('SHIELD BLOCKED IT!', '', 'rgba(6,150,110,.95)', 1.5);
       } else if (ev.type === 'item' && ev.kart === p) {
-        if (ev.item === 'rocket') { banner('🚀 ROCKET BOOST!', '', 'rgba(230,110,20,.95)', 1.3); window.SFX.boost(); }
-        else if (ev.item === 'storm') { banner('⚡ STORM ZAP!', 'rival spun out', 'rgba(120,60,200,.95)', 1.5); window.SFX.zap(); }
-        else if (ev.item === 'shield') { banner('🛡️ COCO SHIELD!', '', 'rgba(6,150,110,.95)', 1.3); window.SFX.shield(); }
-        else if (ev.item === 'banana') { banner('🍌 BANANA DROPPED!', '', 'rgba(190,150,10,.95)', 1.2); window.SFX.banana(); }
+        if (ev.item === 'rocket') { banner('ROCKET BOOST!', '', 'rgba(230,110,20,.95)', 1.3); window.SFX.boost(); }
+        else if (ev.item === 'storm') { banner('STORM ZAP!', 'rival spun out', 'rgba(120,60,200,.95)', 1.5); window.SFX.zap(); }
+        else if (ev.item === 'shield') { banner('COCO SHIELD!', '', 'rgba(6,150,110,.95)', 1.3); window.SFX.shield(); }
+        else if (ev.item === 'banana') { banner('BANANA DROPPED!', '', 'rgba(190,150,10,.95)', 1.2); window.SFX.banana(); }
       } else if (ev.type === 'bump') {
         window.SFX.bump();
       } else if (ev.type === 'finish' && ev.kart === p) {
@@ -206,7 +207,7 @@
               life: 0.45, size: 6, color: 'rgba(255,214,10,.9)', grow: -4 });
           }
           if (k.isPlayer) {
-            banner('? ' + R.ITEM_LABEL[got] + '!', 'press SPACE to use', 'rgba(122,59,0,.95)', 1.4);
+            banner('COCO CRATE: ' + R.ITEM_LABEL[got] + '!', 'press SPACE to use', 'rgba(122,59,0,.95)', 1.4);
             window.SFX.pickup();
           }
           break;
@@ -217,7 +218,7 @@
       for (const k of race.karts) {
         if (Math.hypot(k.x - pad.x, k.y - pad.y) < 62 && k.padT <= 0 && k.spinT <= 0) {
           k.padT = 1.15;
-          if (k.isPlayer) { banner('🔵 BOOST PAD!', '', 'rgba(11,61,145,.95)', 1.1); window.SFX.boost(); }
+          if (k.isPlayer) { banner('BOOST PAD!', '', 'rgba(11,61,145,.95)', 1.1); window.SFX.boost(); }
         }
       }
     }
@@ -297,7 +298,8 @@
     g.restore();
   }
   function drawBalloons(t) {
-    const spots = [[620, 620, '#ef476f'], [2250, 760, '#118ab2'], [1500, 1180, '#ff9f1c']];
+    // moored over the infield/lake, never over the grid or shortcut
+    const spots = [[620, 620, '#ef476f'], [1760, 830, '#118ab2'], [1500, 1180, '#ff9f1c']];
     for (const [bx, by, col] of spots) {
       const x = bx + Math.sin(t * 0.11 + bx) * 46, y = by + Math.cos(t * 0.09 + by) * 26;
       g.fillStyle = 'rgba(0,0,0,.16)';
@@ -320,23 +322,10 @@
     }
   }
   function drawBoxes(t) {
+    // glowing cracked-coconut crates (art shared with the dash)
     for (const box of race.boxes) {
       if (!box.active) continue;
-      const bob = Math.sin(t * 3.4 + box.phase) * 6;
-      g.save(); g.translate(box.x, box.y + bob);
-      g.fillStyle = 'rgba(0,0,0,.25)';
-      g.beginPath(); g.ellipse(0, 26 - bob, 24, 8, 0, 0, 7); g.fill();
-      const grad = g.createLinearGradient(-24, -24, 24, 24);
-      grad.addColorStop(0, '#ffe45e'); grad.addColorStop(0.55, '#ffb703'); grad.addColorStop(1, '#fb8500');
-      g.fillStyle = grad; g.strokeStyle = '#ffffff'; g.lineWidth = 4;
-      g.beginPath(); g.roundRect(-25, -25, 50, 50, 11); g.fill(); g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 3;
-      g.beginPath(); g.roundRect(-16, -16, 32, 32, 8); g.stroke();
-      g.fillStyle = '#7a3b00';
-      g.font = '900 38px "Trebuchet MS",sans-serif';
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('?', 0, 2);
-      g.restore();
+      window.HUD.drawCrate(g, box.x, box.y, 0.8, t, box.phase);
     }
   }
   function drawPads(t) {
@@ -355,26 +344,70 @@
   }
   function drawBananas() {
     for (const b of race.bananas) {
-      g.save(); g.translate(b.x, b.y);
-      g.fillStyle = 'rgba(0,0,0,.25)';
-      g.beginPath(); g.ellipse(2, 8, 20, 7, 0, 0, 7); g.fill();
-      g.font = '40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('🍌', 0, 0);
-      g.restore();
+      g.fillStyle = 'rgba(0,0,0,.28)';
+      g.beginPath(); g.ellipse(b.x + 3, b.y + 16, 30, 9, 0, 0, 7); g.fill();
+      window.HUD.drawBananaPeel(g, b.x, b.y, 0.95, (b.x * 0.01) % 1.2 - 0.6);
     }
   }
   function drawLightning() {
     for (const bolt of race.lightning) {
+      const rand = window.WORLD.rng((bolt.x * 10 + bolt.y) | 0);
+      // jagged main channel from a storm cloud down to the victim
+      const pts = [];
+      let x = bolt.x + 34, y = bolt.y - 248;
+      pts.push([x, y]);
+      while (y < bolt.y - 30) {
+        y += 30 + rand() * 16;
+        x += (rand() - 0.58) * 64;
+        pts.push([x, y]);
+      }
+      pts.push([bolt.x, bolt.y - 6]);
       g.save();
-      g.strokeStyle = '#fef08a'; g.lineWidth = 7; g.lineJoin = 'round';
-      g.shadowColor = '#facc15'; g.shadowBlur = 22;
-      g.beginPath();
-      let x = bolt.x + 26, y = bolt.y - 230;
-      g.moveTo(x, y);
-      const rand = window.WORLD.rng((bolt.x * 10) | 0);
-      while (y < bolt.y - 26) { y += 34; x += (rand() - 0.62) * 52; g.lineTo(x, y); }
-      g.lineTo(bolt.x, bolt.y);
-      g.stroke();
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      // storm cloud the bolt falls from
+      g.fillStyle = 'rgba(70,84,102,.92)';
+      for (const [cx, cy, r] of [[-34, -254, 30], [2, -270, 38], [40, -252, 28]]) {
+        g.beginPath(); g.arc(bolt.x + cx, bolt.y + cy, r, 0, 7); g.fill();
+      }
+      g.fillRect(bolt.x - 62, bolt.y - 260, 128, 26);
+      // outer glow, bright channel, white core
+      for (const [width, style, blur] of [
+        [17, 'rgba(250,204,21,.4)', 30],
+        [9, '#fde047', 22],
+        [4, '#ffffff', 10],
+      ]) {
+        g.strokeStyle = style; g.lineWidth = width;
+        g.shadowColor = '#facc15'; g.shadowBlur = blur;
+        g.beginPath();
+        pts.forEach(([px, py], i) => { if (i) g.lineTo(px, py); else g.moveTo(px, py); });
+        g.stroke();
+      }
+      // forked branches splitting off the main channel
+      g.shadowBlur = 16;
+      for (const atIdx of [2, 4, 6]) {
+        if (!pts[atIdx]) continue;
+        const [bx, by] = pts[atIdx];
+        const dir = atIdx % 4 === 2 ? 1 : -1;
+        for (const [width, style] of [[6, 'rgba(253,224,71,.85)'], [2.5, '#ffffff']]) {
+          g.strokeStyle = style; g.lineWidth = width;
+          g.beginPath(); g.moveTo(bx, by);
+          g.lineTo(bx + dir * (34 + rand() * 22), by + 34);
+          g.lineTo(bx + dir * (52 + rand() * 26), by + 74);
+          g.stroke();
+        }
+      }
+      // impact burst: shock ring + radiating sparks at the victim
+      g.shadowBlur = 18;
+      g.strokeStyle = 'rgba(253,224,71,.9)'; g.lineWidth = 5;
+      g.beginPath(); g.arc(bolt.x, bolt.y, 58, 0, 7); g.stroke();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 4;
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4 + 0.4;
+        g.beginPath();
+        g.moveTo(bolt.x + Math.cos(a) * 34, bolt.y + Math.sin(a) * 34);
+        g.lineTo(bolt.x + Math.cos(a) * 66, bolt.y + Math.sin(a) * 66);
+        g.stroke();
+      }
       g.restore();
     }
   }
@@ -383,11 +416,14 @@
     const t = race.time + performance.now() / 1000 * (race.staged ? 0.12 : 0);
     // camera: wide on title/grid, glued to the player in the race
     let tx, ty, tz;
-    if (race.state === 'title' || race.state === 'countdown') {
-      const s0 = at(-160); tx = s0.x + 210; ty = s0.y - 130; tz = 0.74;
+    if (race.camShot) {
+      tx = race.camShot.x; ty = race.camShot.y; tz = race.camShot.zoom;
+    } else if (race.state === 'title' || race.state === 'countdown') {
+      // frame the whole painted grid plus the FINISH gantry ahead of it
+      tx = 1046; ty = 1436; tz = 0.92;
     } else {
       const p = race.player;
-      tx = p.x + p.vx * 0.34; ty = p.y + p.vy * 0.34; tz = 0.94;
+      tx = p.x + p.vx * 0.34; ty = p.y + p.vy * 0.34; tz = 0.98;
     }
     if (race.staged) { cam.x = tx; cam.y = ty; cam.zoom = tz; }
     else {
@@ -402,6 +438,7 @@
     g.save();
     g.translate(640, 360); g.scale(cam.zoom, cam.zoom); g.translate(-cam.x, -cam.y);
     g.drawImage(island, 0, 0);
+    drawBalloons(t);   // behind karts/crates so they never hide the action
     drawPads(t);
     drawBoxes(t);
     drawBananas();
@@ -415,7 +452,6 @@
     for (const k of sorted) R.drawKart(g, k, t);
     drawLightning();
     drawArch();
-    drawBalloons(t);
     g.restore();
     window.HUD.draw(g, race);
   }
@@ -440,58 +476,84 @@
     const p = race.player;
     const rivals = race.karts.filter(k => !k.isPlayer);
     if (name === 'grid') {
+      // Real grid on the southern straight: painted staggered slots,
+      // all eight karts facing east, FINISH gantry ahead, start lights
+      // up in the top strip where they hide nobody.
       race.state = 'countdown'; race.countdownT = 1.4; race.time = 0;
     } else if (name === 'cover') {
-      race.state = 'race'; race.time = 47.3;
-      const base = LEN * 0.315;
-      place(p, base, -18, 470);
+      // Tight pack on the south-east curve, camera pulled in close,
+      // broadcast logo plate up top and a small drift banner under it.
+      race.state = 'race'; race.time = 47.3; race.coverLogo = true;
+      const base = LEN + LEN * 0.192;
+      place(p, base, -16, 478);
       p.boostT = 1.2; p.drifting = true; p.driftT = 0.8; p.slip = 130;
-      p.item = 'rocket'; p.lap = 2; p.nextCheck = 3;
-      const spots = [[130, 44], [86, -58], [40, 58], [-52, 46], [-96, -52], [-150, 30], [-205, -34]];
+      p.item = 'rocket'; p.lap = 2; p.nextCheck = 1;
+      const spots = [[132, 44], [84, -54], [38, 56], [-58, 52],
+                     [-110, -44], [-160, 38], [-210, -30]];
       rivals.forEach((k, i) => {
-        place(k, base + spots[i][0], spots[i][1], 405);
-        k.lap = 2; k.nextCheck = 3;
+        place(k, base + spots[i][0], spots[i][1], 412);
+        k.lap = 2; k.nextCheck = 1;
         if (i === 1) k.item = 'banana';
         if (i === 4) k.shieldT = 4;
       });
-      race.bananas.push({ x: p.x + 190, y: p.y + 66, owner: rivals[0], age: 4 });
-      for (let i = 0; i < 46; i++) {
-        emit(p.x - 30 - Math.random() * 150, p.y + (Math.random() - 0.5) * 74, {
-          life: 1, age: Math.random() * 0.5, size: 8 + Math.random() * 12,
-          color: i % 3 ? 'rgba(255,255,255,.8)' : 'rgba(94,234,255,.9)', grow: 10,
+      const peel = lanePoint(base + 170, -36);
+      race.bananas.push({ x: peel.x, y: peel.y, owner: rivals[0], age: 4 });
+      // drift smoke + cyan sparks streaming off the player's rear tyres
+      for (let i = 0; i < 84; i++) {
+        const back = 22 + Math.random() * 200;
+        const side = 18 + Math.random() * 58;   // trail on the open side
+        emit(p.x - Math.cos(p.ang) * back + Math.sin(p.ang) * side +
+               (Math.random() - 0.5) * 44,
+             p.y - Math.sin(p.ang) * back - Math.cos(p.ang) * side +
+               (Math.random() - 0.5) * 44, {
+          life: 1, age: Math.random() * 0.4, size: 9 + Math.random() * 17,
+          color: i % 2 ? 'rgba(255,255,255,.88)' : 'rgba(94,234,255,.95)', grow: 12,
         });
       }
-      banner('💨 DRIFT BOOST!', '', 'rgba(17,138,178,.95)', 999);
+      race.camShot = { x: p.x + 38, y: p.y - 36, zoom: 1.32 };
+      banner('DRIFT BOOST!', '', 'rgba(17,138,178,.95)', 999);
     } else if (name === 'items') {
+      // Final lap at the dirt-shortcut mouth: sign and dirt track in
+      // frame, shield bubbles up, a banana peel on the racing line and
+      // the storm bolt branching down onto the spinning leader.
       race.state = 'race'; race.time = 96.8;
-      const base = LEN * 2 + LEN * 0.735;
-      place(p, base, 6, 430);
-      p.lap = 3; p.nextCheck = 5; p.item = 'banana'; p.boostT = 0.6;
-      const spots = [[150, -40], [96, 52], [-70, -54], [-128, 44], [-196, -30], [-262, 38], [-330, -44]];
+      const base = LEN * 2 + LEN * 0.284;
+      place(p, base - 34, -8, 432);
+      p.lap = 3; p.nextCheck = 2; p.item = 'storm'; p.shieldT = 5;
+      const spots = [[152, 22], [86, -52], [-62, -54], [-122, 50],
+                     [-182, -38], [-228, 42], [-272, -30]];
       rivals.forEach((k, i) => {
         place(k, base + spots[i][0], spots[i][1], 398);
-        k.lap = 3; k.nextCheck = 5;
+        k.lap = 3; k.nextCheck = 2;
       });
+      rivals[3].shieldT = 4;
       const victim = rivals[0];
-      victim.spinT = 0.9; victim.spinAng = 2.2; victim.speed = 60;
-      victim.vx *= 0.15; victim.vy *= 0.15;
+      victim.spinT = 0.95; victim.spinAng = 2.4; victim.speed = 55;
+      victim.vx *= 0.14; victim.vy *= 0.14;
       race.lightning.push({ x: victim.x, y: victim.y, t: 0.55, from: p });
-      race.bananas.push({ x: p.x - 90, y: p.y + 60, owner: p, age: 3 });
-      banner('⚡ STORM ZAP!', 'FINAL LAP — rival spun out!', 'rgba(120,60,200,.95)', 999);
+      const peelA = lanePoint(base + 58, 42);
+      const peelB = lanePoint(base - 96, -44);
+      race.bananas.push({ x: peelA.x, y: peelA.y, owner: rivals[1], age: 3 });
+      race.bananas.push({ x: peelB.x, y: peelB.y, owner: p, age: 5 });
+      race.camShot = { x: 2296, y: 742, zoom: 1.02 };
+      banner('STORM ZAP!', 'FINAL LAP - rival spun out!', 'rgba(120,60,200,.95)', 999);
     } else if (name === 'finish') {
-      race.state = 'results'; race.time = 121.4;
-      const base = LEN * 3 + 130;
-      place(p, base, 0, 300);
+      // Results table alone on screen (race HUD hidden by hud.js),
+      // clock frozen at the player's finish time, confetti in front.
+      race.state = 'results'; race.time = 126.6;
+      const base = LEN * 3 + 150;
+      place(p, base, -6, 300);
       p.finished = true; p.finishTime = 118.6; p.lap = 3; p.place = 1;
       rivals.forEach((k, i) => {
-        place(k, base - 150 - i * 105, i % 2 ? 48 : -48, 350);
+        place(k, base - 185 - i * 128, i % 2 ? 48 : -48, 350);
         k.lap = 3;
         if (i < 3) { k.finished = true; k.finishTime = 121.2 + i * 2.7; }
       });
+      race.camShot = { x: 1010, y: 1430, zoom: 0.9 };
       race.confettiT = 2;
-      for (let i = 0; i < 130; i++) {
+      for (let i = 0; i < 90; i++) {
         const cols = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5'];
-        emit(p.x + (Math.random() - 0.5) * 760, p.y - 300 + Math.random() * 380, {
+        emit(p.x + (Math.random() - 0.5) * 900, p.y - 320 + Math.random() * 420, {
           life: 2, age: Math.random(), size: 5 + Math.random() * 6,
           color: cols[i % cols.length], grow: 0, vy: 90,
         });
