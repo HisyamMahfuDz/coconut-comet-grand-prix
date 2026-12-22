@@ -309,7 +309,11 @@
     g.beginPath(); g.arc(cx, cy, r - 16, Math.PI * 0.78, Math.PI * (0.78 + 1.44 * frac)); g.stroke();
     text(g, String(kmh), cx, cy - 4, 52, '#ffffff', 'center');
     text(g, 'km/h', cx, cy + 36, 21, '#a8e6ff', 'center');
-    if (p.shieldT > 0) text(g, 'SHIELD ' + p.shieldT.toFixed(0) + 's', cx, cy - 58, 19, '#8ef6ff', 'center');
+    if (p.shieldT > 0) {
+      g.fillStyle = 'rgba(6,90,80,.95)'; g.strokeStyle = '#5eead4'; g.lineWidth = 2;
+      g.beginPath(); g.roundRect(cx - 58, cy + 52, 116, 28, 14); g.fill(); g.stroke();
+      text(g, 'SHIELD ' + p.shieldT.toFixed(0) + 's', cx, cy + 67, 18, '#a7f3ea', 'center');
+    }
   }
 
   // Broadcast title plate: shown for the opening seconds of a race
@@ -321,9 +325,8 @@
   }
   function drawLogoPlate(g, race) {
     panel(g, 344, 14, 596, 104, 'rgba(5,44,61,.94)');
-    drawCrate(g, 398, 50, 0.7, race.time, 1.7);
-    text(g, 'COCONUT COMET', 676, 48, 45, '#ffd60a', 'center');
-    text(g, 'G R A N D   P R I X', 676, 92, 29, '#ffffff', 'center');
+    text(g, 'COCONUT COMET', 642, 48, 45, '#ffd60a', 'center');
+    text(g, 'G R A N D   P R I X', 642, 92, 29, '#ffffff', 'center');
   }
 
   // Small announcement pill along the top edge — big enough to read,
@@ -417,7 +420,8 @@
       const x = rand() * 1280;
       const speed = 46 + rand() * 70;
       const y = (rand() * 760 + race.time * speed) % 760 - 20;
-      if (x > 340 && x < 940 && y > 54 && y < 582 && i % 3 !== 0) continue;
+      if (x > 328 && x < 952 && y > 42 && y < 594) continue;
+      if (x > 428 && x < 852 && y > 588 && y < 674) continue;
       const w = 6 + rand() * 7, h = 4 + rand() * 5;
       g.save(); g.translate(x, y); g.rotate(rand() * 3 + race.time * (1 + rand()));
       g.fillStyle = cols[i % cols.length];

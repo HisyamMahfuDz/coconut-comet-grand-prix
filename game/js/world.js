@@ -138,8 +138,8 @@
       c.arc(x + (rand() - 0.5) * r, y + (rand() - 0.5) * r * 0.7, r * (0.55 + rand() * 0.3), 0, 7);
       c.fill();
     }
-    c.fillStyle = '#ffd166';
-    for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x + (rand() - 0.5) * r * 1.4, y + (rand() - 0.5) * r, 4, 0, 7); c.fill(); }
+    c.fillStyle = 'rgba(255,209,102,.75)';
+    for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(x + (rand() - 0.5) * r * 1.2, y + (rand() - 0.5) * r * 0.8, 3, 0, 7); c.fill(); }
   }
   function billboard(c, x, y, text, bg, fg, tilt) {
     c.save(); c.translate(x, y); c.rotate(tilt);
@@ -203,8 +203,8 @@
     const grad = g.createLinearGradient(0, 0, W, H);
     grad.addColorStop(0, '#7ed491'); grad.addColorStop(0.55, '#5cbf74'); grad.addColorStop(1, '#49a862');
     g.fillStyle = grad; g.beginPath(); g.roundRect(96, 96, W - 192, H - 192, 160); g.fill();
-    for (let i = 0; i < 260; i++) {                    // mown patches
-      g.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,90,40,.06)';
+    for (let i = 0; i < 130; i++) {                    // mown patches
+      g.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,.03)' : 'rgba(0,90,40,.035)';
       g.beginPath(); g.ellipse(140 + rand() * (W - 280), 140 + rand() * (H - 280),
                                40 + rand() * 120, 22 + rand() * 50, rand() * 3, 0, 7); g.fill();
     }
@@ -291,10 +291,16 @@
       for (const [cx, cy] of [[-48, -36], [48, -36], [-48, 36], [48, 36]]) {
         g.beginPath(); g.arc(cx, cy, 5, 0, 7); g.fill();
       }
-      g.fillStyle = 'rgba(255,255,255,.92)';
-      g.font = '900 26px "Trebuchet MS",sans-serif';
+      // slot number in a dark pill at the rear-outer corner, beside
+      // the box: never under the kart behind or the name plate above
+      const numY = col === 0 ? -52 : 52;
+      g.fillStyle = 'rgba(7,39,52,.92)';
+      g.strokeStyle = slot === 0 ? '#ffd60a' : '#ffffff'; g.lineWidth = 3;
+      g.beginPath(); g.arc(-60, numY, 16, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#ffffff';
+      g.font = '900 21px "Trebuchet MS",sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(String(slot + 1), -62, 0);
+      g.fillText(String(slot + 1), -60, numY + 1);
       g.restore();
     }
     // start-line approach arrows painted ahead of the grid
@@ -322,10 +328,10 @@
     g.save(); g.translate(sign.x, sign.y); g.rotate(0.05);
     g.fillStyle = 'rgba(0,0,0,.2)';
     g.beginPath(); g.ellipse(0, 66, 84, 12, 0, 0, 7); g.fill();
-    g.fillStyle = '#5b4632'; g.fillRect(-6, 10, 12, 58); g.fillRect(-52, 10, 9, 44);
+    g.fillStyle = '#5b4632'; g.fillRect(58, 10, 12, 58); g.fillRect(-70, 10, 12, 58);
     g.fillStyle = '#ff9f1c'; g.strokeStyle = '#fff'; g.lineWidth = 4;
-    g.beginPath(); g.roundRect(-86, -36, 172, 50, 10); g.fill(); g.stroke();
-    g.fillStyle = '#3a2403'; g.font = '900 23px "Trebuchet MS",sans-serif';
+    g.beginPath(); g.roundRect(-118, -36, 236, 50, 10); g.fill(); g.stroke();
+    g.fillStyle = '#3a2403'; g.font = '900 21px "Trebuchet MS",sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('← DIRT SHORTCUT', 0, -10);
     g.restore();
@@ -352,7 +358,7 @@
     tent(g, 1660, 1712, '#06d6a0'); tent(g, 560, 250, '#9b5de5');
     billboard(g, 2020, 1704, 'MANGO MOTORS', '#ff9f1c', '#40260a', -0.04);
     billboard(g, 2600, 246, 'TURTLE TAXI', '#06d6a0', '#053b2a', 0.06);
-    billboard(g, 400, 1670, 'COCONUT FM', '#ef476f', '#ffffff', 0.03);
+    billboard(g, 840, 1210, 'COCONUT FM', '#ef476f', '#ffffff', 0.03);
     billboard(g, 1010, 168, 'PINEAPPLE POST', '#ffd166', '#4a3200', -0.03);
     billboard(g, 2380, 1688, 'LAVA LEMONADE', '#118ab2', '#ffffff', 0.05);
 
@@ -361,7 +367,7 @@
     // covers a kerb, the grid, the shortcut sign or a billboard.
     const keepClear = [
       [sign.x, sign.y, 190], [940, 1724, 330], [2020, 1704, 180],
-      [2600, 246, 180], [400, 1670, 180], [1010, 168, 180],
+      [2600, 246, 180], [840, 1210, 180], [1010, 168, 180],
       [2380, 1688, 180], [2080, 1000, 150], [1660, 1712, 140],
       [1250, 1500, 260],
     ];
@@ -376,11 +382,13 @@
       placed++;
     }
     const petal = ['#ff5d8f', '#ffd166', '#ffffff', '#c77dff', '#ff9770'];
-    for (let i = 0; i < 700; i++) {
+    for (let i = 0; i < 240; i++) {
       const x = 130 + rand() * (W - 260), y = 130 + rand() * (H - 260);
       if (nearest(x, y).dist < 128 || distToCut(x, y) < 82) continue;
+      g.globalAlpha = 0.5;
       g.fillStyle = petal[(rand() * petal.length) | 0];
-      g.beginPath(); g.arc(x, y, 3.4, 0, 7); g.fill();
+      g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill();
+      g.globalAlpha = 1;
     }
     for (let i = 0; i < 46; i++) {
       const x = 140 + rand() * (W - 280), y = 140 + rand() * (H - 280);

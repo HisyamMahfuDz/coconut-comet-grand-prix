@@ -112,7 +112,8 @@
              k.y - Math.sin(k.ang) * 24 + Math.cos(k.ang) * 20 * side, {
           vx: -k.vx * 0.12 + (Math.random() - 0.5) * 60,
           vy: -k.vy * 0.12 + (Math.random() - 0.5) * 60,
-          life: 0.55, size: 9, color: k.driftT > 0.55 ? 'rgba(94,234,255,.85)' : 'rgba(255,255,255,.75)',
+          life: 0.4, size: 2.6, grow: 0, streak: 26, ang: k.ang,
+          color: k.driftT > 0.55 ? 'rgba(94,234,255,.95)' : 'rgba(255,255,255,.8)',
         });
       }
     }
@@ -292,7 +293,7 @@
     for (let i = 0; i < 12; i++) {
       g.fillStyle = cols[i % cols.length];
       const x = -138 + i * 23;
-      g.beginPath(); g.moveTo(x, 52); g.lineTo(x + 23, 52); g.lineTo(x + 11, 78);
+      g.beginPath(); g.moveTo(x + 3, 52); g.lineTo(x + 20, 52); g.lineTo(x + 11, 66);
       g.closePath(); g.fill();
     }
     g.restore();
@@ -444,8 +445,16 @@
     drawBananas();
     for (const pt of race.particles) {
       g.globalAlpha = clamp(1 - pt.age / pt.life, 0, 1);
-      g.fillStyle = pt.color;
-      g.beginPath(); g.arc(pt.x, pt.y, pt.size, 0, 7); g.fill();
+      if (pt.streak) {
+        g.strokeStyle = pt.color; g.lineWidth = pt.size; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(pt.x, pt.y);
+        g.lineTo(pt.x - Math.cos(pt.ang || 0) * pt.streak,
+                 pt.y - Math.sin(pt.ang || 0) * pt.streak);
+        g.stroke();
+      } else {
+        g.fillStyle = pt.color;
+        g.beginPath(); g.arc(pt.x, pt.y, pt.size, 0, 7); g.fill();
+      }
     }
     g.globalAlpha = 1;
     const sorted = race.karts.slice().sort((a, b) => a.y - b.y);
@@ -499,15 +508,16 @@
       const peel = lanePoint(base + 170, -36);
       race.bananas.push({ x: peel.x, y: peel.y, owner: rivals[0], age: 4 });
       // drift smoke + cyan sparks streaming off the player's rear tyres
-      for (let i = 0; i < 84; i++) {
-        const back = 22 + Math.random() * 200;
-        const side = 18 + Math.random() * 58;   // trail on the open side
+      for (let i = 0; i < 52; i++) {
+        const back = 26 + Math.random() * 190;
+        const side = 14 + Math.random() * 40;   // trail on the open side
         emit(p.x - Math.cos(p.ang) * back + Math.sin(p.ang) * side +
-               (Math.random() - 0.5) * 44,
+               (Math.random() - 0.5) * 30,
              p.y - Math.sin(p.ang) * back - Math.cos(p.ang) * side +
-               (Math.random() - 0.5) * 44, {
-          life: 1, age: Math.random() * 0.4, size: 9 + Math.random() * 17,
-          color: i % 2 ? 'rgba(255,255,255,.88)' : 'rgba(94,234,255,.95)', grow: 12,
+               (Math.random() - 0.5) * 30, {
+          life: 1, age: Math.random() * 0.35, size: 2.4 + Math.random() * 1.8,
+          streak: 24 + Math.random() * 30, ang: p.ang, grow: 0,
+          color: i % 2 ? 'rgba(255,255,255,.85)' : 'rgba(94,234,255,.95)',
         });
       }
       race.camShot = { x: p.x + 38, y: p.y - 36, zoom: 1.32 };
@@ -535,7 +545,7 @@
       const peelB = lanePoint(base - 96, -44);
       race.bananas.push({ x: peelA.x, y: peelA.y, owner: rivals[1], age: 3 });
       race.bananas.push({ x: peelB.x, y: peelB.y, owner: p, age: 5 });
-      race.camShot = { x: 2296, y: 742, zoom: 1.02 };
+      race.camShot = { x: 2337, y: 775, zoom: 1.08 };
       banner('STORM ZAP!', 'FINAL LAP - rival spun out!', 'rgba(120,60,200,.95)', 999);
     } else if (name === 'finish') {
       // Results table alone on screen (race HUD hidden by hud.js),

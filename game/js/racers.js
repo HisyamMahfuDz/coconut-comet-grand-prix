@@ -263,14 +263,14 @@
     g.rotate(k.ang + (k.spinT > 0 ? k.spinAng : 0) + clamp(k.slip / 900, 0, 0.3) * Math.sign(k.vx * Math.sin(k.ang) - k.vy * Math.cos(k.ang) || 1));
 
     if (k.boostT > 0 || k.padT > 0) {               // exhaust flames
-      const flick = 26 + Math.sin(time * 42 + k.idx * 3) * 9;
+      const flick = 46 + Math.sin(time * 42 + k.idx * 3) * 12;
       for (const off of [-11, 11]) {
-        const grad = g.createLinearGradient(-30, off, -30 - flick - 26, off);
+        const grad = g.createLinearGradient(-30, off, -30 - flick - 34, off);
         grad.addColorStop(0, '#fff3b0'); grad.addColorStop(0.45, '#ff9f1c');
         grad.addColorStop(1, 'rgba(230,57,70,0)');
         g.fillStyle = grad;
         g.beginPath();
-        g.moveTo(-28, off - 7); g.lineTo(-30 - flick - 26, off); g.lineTo(-28, off + 7);
+        g.moveTo(-28, off - 8); g.lineTo(-30 - flick - 34, off); g.lineTo(-28, off + 8);
         g.closePath(); g.fill();
       }
     }
